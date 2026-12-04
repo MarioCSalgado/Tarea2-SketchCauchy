@@ -29,7 +29,7 @@
 {\large Sketch de Cauchy para estimar cuánto cambia el tráfico de una red}\\[6pt]
 Estudiantes: Franco Ponce Chacana, Mario Salgado Orellana \quad
 Profesores: Cecilia Hernández, Álvaro Guzmán\\
-Repositorio: \url{https://github.com/MarioCSalgado/Tarea2-VolumenDeDatos} \quad
+Repositorio: \url{https://github.com/MarioCSalgado/Tarea2-SketchCauchy} \quad
 Concepción, 4 de diciembre de 2026
 \end{center}
 
@@ -180,7 +180,8 @@ traza}; con $B=4096$ es 4,2 veces más rápido, y 3,8 veces más rápido que la 
 
 Aquí se compara el mismo minuto de dos días distintos. En resumen, el sketch estima bien el cambio (error menor al 1~\% en las
 trazas completas), pero el cambio medido es casi total por cómo MAWI anonimiza las IPs; el cambio real del día 30 es un barrido
-DNS.
+DNS. Las otras dos trazas: día 25, 103\,704\,262 paquetes y $D=900{,}05$~s ($Q=16$, 14 comparaciones); día 30, 93\,170\,763
+paquetes y $D=899{,}93$~s ($Q=15$, 13 comparaciones); en ambas, $Q-2$.
 
 \begin{table}[h]
 \centering\small
