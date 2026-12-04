@@ -1,0 +1,15 @@
+pcap: linktype=1 
+----------------------------------------------------------
+frames leídos      : 107844763
+registros escritos : 103704262  (2488.9 MB)
+  IPv4             : 103704262
+  IPv6             : 4140499 (descartados)
+  no-IP descartados: 2
+  truncados        : 0
+  fragmentos !=0   : 669  (sin puertos)
+  con VLAN         : 0
+fuera de orden     : 0
+bytes en el cable  : 92454151353
+duración           : 900.053905 s
+tasa media         : 115220 pkt/s, 0.822 Gbps
+----------------------------------------------------------

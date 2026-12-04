@@ -1,0 +1,308 @@
+% Informe Tarea 2 TMGVD. Compilar desde codigo/informe/:  latexmk -pdf informe.tex
+% Cifras: resultados/ (tabla_error.csv, *.log, entre_dias.txt, perfil_dias.txt, top_*.csv), generadas por reproducir.sh.
+\documentclass[10pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=2cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{caption}
+\usepackage{enumitem}
+\usepackage{icomma}
+\usepackage{microtype}
+\usepackage[hidelinks]{hyperref}
+\graphicspath{{../resultados/}}
+\renewcommand{\figurename}{Figura}
+\renewcommand{\tablename}{Tabla}
+\renewcommand{\refname}{Referencias}
+\captionsetup{font=small,labelfont=bf}
+\setlist{itemsep=1pt,topsep=2pt}
+\newcommand{\Lh}{\widehat{L}}
+\newcommand{\proc}[1]{\textsc{#1}}
+
+\begin{document}
+
+\begin{center}
+{\large Universidad de Concepción --- Departamento de Ingeniería Informática y Ciencias de la Computación}\\[4pt]
+{\Large\bfseries Tarea 2: Tópicos en Grandes Volúmenes de Datos}\\[2pt]
+{\large Sketch de Cauchy para estimar cuánto cambia el tráfico de una red}\\[6pt]
+Estudiantes: Franco Ponce Chacana, Mario Salgado Orellana \quad
+Profesores: Cecilia Hernández, Álvaro Guzmán\\
+Repositorio: \url{https://github.com/MarioCSalgado/Tarea2-VolumenDeDatos} \quad
+Concepción, 4 de diciembre de 2026
+\end{center}
+
+\noindent\textbf{Datos.} Trazas MAWI samplepoint-F de las 14:00 (\url{https://mawi.wide.ad.jp/mawi/samplepoint-F/2018/},
+archivos \texttt{20180125/26/301400.pcap.gz}), convertidas con \texttt{pcap2bin} de la Tarea~1 (sólo IPv4). La clave es la
+IP de destino. Semillas: $\sigma\in\{1,\dots,5\}$ en la Act.~2.1; $\sigma=1$ en la Act.~2.2 y $\sigma=2$ para el día 26 en
+``semillas distintas''. Ninguna traza tiene paquetes fuera de orden.
+
+\section{Implementación (Actividad 1)}
+
+\textbf{Lenguaje y decisiones.} C++17, un solo hilo. \texttt{src/cauchy.hpp} implementa \proc{Mezclar}, \proc{Entrada} y el
+sketch tal como el Algoritmo~1 (filas numeradas desde 1). Aceleraciones:
+(i)~lo que no depende de la IP, $\proc{Mezclar}(\sigma)$ y la semilla de cada fila, se calcula una sola vez por sketch, así que
+por paquete y fila sólo quedan un \proc{Mezclar} y una tangente;
+(ii)~una sola corrida con $k=512$ entrega también $k=32$ y $128$, usando sus primeras filas (\proc{Entrada} no depende de $k$);
+(iii)~la mediana se obtiene sin ordenar el vector completo (\texttt{nth\_element}, tiempo lineal en $k$);
+(iv)~el sketch va siempre detrás del caché, con $B=4096$ (32~KiB) en todas las corridas salvo la medición de $\phi_B$.
+$T$, $k$, $\sigma$ y $B$ se eligen por línea de comandos. \texttt{src/cambio.cpp} implementa el Algoritmo~2, termina con error
+si no emite exactamente $Q-2$ comparaciones y, para la Act.~2.2, puede guardar el sketch de cada intervalo.
+
+\textbf{Diseño del caché} (\texttt{src/cache.hpp}). Como pocas IPs concentran el tráfico, en vez de sumar los pesos de una IP en
+cada uno de sus paquetes se cuentan los paquetes y se suman los pesos una sola vez, multiplicados por la cuenta. El caché es una
+tabla de $B$ ranuras; cada ranura guarda un par (IP, cuenta) de 8 bytes. Es de \emph{mapeo directo}: un hash $h(i)$ fija la
+única ranura donde puede estar la IP $i$, así que encontrarla cuesta $O(1)$. Si esa ranura la ocupa otra IP, la IP antigua se
+desaloja: su cuenta acumulada se envía al sketch y la ranura pasa a la IP nueva. Cuenta $0$ significa ranura vacía y $B=0$
+significa sin caché. \proc{InicializarCaché}$(B)$ crea las $B$ ranuras con cuenta 0.
+\begin{center}\small
+\begin{tabular}{@{}l@{\qquad}l@{}}
+\toprule
+\proc{Registrar}$(S,K,i)$: & \proc{Vaciar}$(S,K)$: \\
+\quad $r\gets h(i)$ & \quad \textbf{para} $r=0,\dots,B-1$: \\
+\quad \textbf{si} $K[r].c>0$ \textbf{y} $K[r].ip\neq i$: & \quad\quad \textbf{si} $K[r].c>0$: \\
+\quad\quad \proc{Actualizar}$(S,K[r].ip,K[r].c)$;\ $K[r].c\gets 0$ & \quad\quad\quad \proc{Actualizar}$(S,K[r].ip,K[r].c)$;\ $K[r].c\gets 0$ \\
+\quad $K[r].ip\gets i$;\ $K[r].c\gets K[r].c+1$ & \\
+\bottomrule
+\end{tabular}
+\end{center}
+\textbf{Invariante y exactitud.} La idea es que el caché sólo \emph{atrasa} las sumas al sketch, sin cambiarlas. Sea $x$ el
+vector de paquetes registrados en el intervalo y $z$ el vector de cuentas que están en el caché ($z_i=K[r].c$ si la ranura $r$
+guarda $i$, si no 0). El invariante es $\;y + Cz = Cx\;$: lo que ya está en el sketch más lo que espera en el caché es
+exactamente lo que habría que sumar. Vale al inicio ($y=z=x=0$). \proc{Registrar} con la ranura vacía o con la misma IP sube
+$z_i$ y $x_i$ en 1, y ambos lados suben $C_{\cdot,i}$. Si la ranura tiene otra IP $i'$ con cuenta $c'$, primero $y$ sube
+$c'C_{\cdot,i'}$ y $z_{i'}$ baja $c'$, que se cancelan, y luego se aplica el caso anterior. \proc{Vaciar} hace lo mismo con cada
+ranura ocupada. Al terminar \proc{Vaciar}, $z=0$ y por lo tanto $y=Cx$: el mismo sketch que llamar \proc{Actualizar}$(S,i,1)$ por
+paquete, salvo el redondeo. Ningún paquete se pierde ni se cuenta dos veces porque cada uno entra al caché una vez y sale hacia el
+sketch una vez. \proc{Registrar} cuesta $O(1)$ y \proc{Vaciar} $O(B)$, sin contar las llamadas a \proc{Actualizar}; la memoria
+es $8B$ bytes, independiente del tráfico.
+
+\textbf{Verificación} (\texttt{make verificar}: 14 pruebas, todas correctas):
+\begin{itemize}[leftmargin=*]
+\item \emph{Valores de referencia:} \proc{Mezclar}$(0)$ y \proc{Entrada}$(42,j,\text{192.168.0.1})$ para $j=1,2,3$ coinciden con
+los del enunciado (por ejemplo, $-0{,}889927650$ para $j=1$).
+\item \emph{Determinismo:} la misma $(\sigma,j,i)$ entrega siempre el mismo peso, también dentro del sketch.
+\item \emph{Pesos:} $\mathrm{mediana}(|C_{ji}|)=0{,}998$ sobre $10^6$ pesos; la teoría dice 1.
+\item \emph{Sketch:} una sola IP con cuenta $c$ (de 1 a $10^6$) contra un sketch vacío da $\Lh/c=0{,}952$ con $k=512$, dentro
+del error esperado ($\pm0{,}07$); el ejemplo $a-b=(3,3,-4)$ del enunciado da $\Lh=9{,}96$, con valor exacto 10.
+\item \emph{Caché sobre la traza} (día 26, $T=10$~s, primeros intervalos): $\Lh$ con $B=4096$ y $\Lh$ llamando a
+\proc{Actualizar} por cada paquete difieren a lo más en $3{,}9\cdot10^{-12}$ (relativo), es decir, sólo por redondeo.
+\end{itemize}
+
+\textbf{Referencia exacta} (\texttt{src/exacto.cpp}). Lee la traza y corta los intervalos con la misma regla que \texttt{cambio}.
+Mantiene dos tablas hash IP $\to$ cuenta, la del intervalo actual y la del anterior, y al cerrar un intervalo calcula
+$L_q=\sum_i|x_{q,i}-x_{q-1,i}|$ recorriendo ambas. En modo entre días lee las dos trazas a la par, calcula también $L$ de las
+trazas completas y entrega las IPs que más aportan a $L$, con su protocolo y puertos. La validamos contra un cálculo independiente
+en Python (numpy) sobre trozos de las trazas: $N_q$, $L_q$, totales y ranking de IPs coinciden exactamente. Además, los $N_q$ que
+cuenta el sketch coinciden con los exactos en todas las corridas.
+
+\section{Intervalos consecutivos (Actividad 2.1, día 26)}
+
+Aquí se compara cada intervalo con el anterior dentro del día 26. La medida es $r_q=L_q/(N_q+N_{q-1})$, la fracción del
+tráfico que cambió: 0 si ambos intervalos tienen las mismas cuentas por IP y 1 si no comparten ninguna IP. En resumen, el sketch
+acierta con el error que predice la teoría usando 40~KiB, y el caché lo hace 4 veces más rápido.
+
+La traza tiene 102\,202\,137 paquetes IPv4 y dura $D=899{,}93$~s. Para $T=10,30,60,120$~s hay $Q=\lceil D/T\rceil=90,30,15,8$
+intervalos y se emitieron $Q-2=88,28,13,6$ comparaciones en las 20 corridas (4 $T$ $\times$ 5 semillas). La Tabla~\ref{tab:error}
+junta todos los $q$ y las 5 semillas; la Figura~\ref{fig:rq} muestra $r_q$ exacto y estimado.
+
+\begin{table}[h]
+\centering\small
+\caption{Error de $\Lh_q$ contra $L_q$ exacto (día 26; cada fila junta los $Q-2$ intervalos de las 5 semillas). Memoria del sketch: $2k$ doubles más el caché
+($B=4096$, 32~KiB). Memoria exacta: dos tablas hash en su máximo, estimada en 40~B por IP.}
+\label{tab:error}
+\begin{tabular}{rrccccrr}
+\toprule
+$T$ (s) & $k$ & error medio & error p95 & desv.\ $\Lh/L$ & $\pi/(2\sqrt k)$ & memoria sketch & memoria exacta \\
+\midrule
+10 & 32 & 0,230 & 0,639 & 0,293 & 0,278 & 32,5 KiB & \\
+   & 128 & 0,111 & 0,269 & 0,142 & 0,139 & 34,0 KiB & 18,4 MiB \\
+   & 512 & 0,058 & 0,143 & 0,073 & 0,069 & 40,0 KiB & \\ \midrule
+30 & 32 & 0,207 & 0,560 & 0,280 & 0,278 & 32,5 KiB & \\
+   & 128 & 0,102 & 0,265 & 0,128 & 0,139 & 34,0 KiB & 47,4 MiB \\
+   & 512 & 0,050 & 0,119 & 0,062 & 0,069 & 40,0 KiB & \\ \midrule
+60 & 32 & 0,232 & 0,559 & 0,296 & 0,278 & 32,5 KiB & \\
+   & 128 & 0,107 & 0,243 & 0,137 & 0,139 & 34,0 KiB & 89,1 MiB \\
+   & 512 & 0,057 & 0,132 & 0,070 & 0,069 & 40,0 KiB & \\ \midrule
+120 & 32 & 0,213 & 0,448 & 0,256 & 0,278 & 32,5 KiB & \\
+    & 128 & 0,085 & 0,190 & 0,103 & 0,139 & 34,0 KiB & 167,4 MiB \\
+    & 512 & 0,045 & 0,108 & 0,060 & 0,069 & 40,0 KiB & \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Error contra $k$ y $T$.} La desviación de $\Lh_q/L_q$ sigue a $\pi/(2\sqrt k)$: 0,26--0,30 contra 0,28 con $k=32$;
+0,10--0,14 contra 0,14 con $k=128$; 0,060--0,073 contra 0,069 con $k=512$. Cada $4\times$ en $k$ divide el error por 2.
+No hay tendencia con $T$: las diferencias entre filas del mismo $k$ son del orden de la variación muestral (con $T=120$ sólo hay
+30 pares). Con $k=512$ el estimador no tiene sesgo apreciable (la media de $\Lh/L$ va de 0,995 a 1,012); con $k=32$ sobreestima
+2--5~\%, porque con pocas filas la mediana tiende a quedar algo alta. El $r_q$ exacto es estable: media 0,38--0,39 en
+todos los $T$ (rango 0,31--0,50 con $T=10$ y 0,37--0,41 con $T=120$); con $T$ pequeño se ven más variaciones, pero también
+una banda estimada igual de ancha en términos relativos, porque el error no depende de cuántos paquetes tiene el intervalo.
+
+\textbf{Memoria.} El algoritmo usa 40~KiB con $k=512$ (8~KiB de sketches y 32~KiB de caché), fijos. La tabla exacta crece con
+las IPs distintas: de 482\,mil IPs en las dos tablas (18~MiB) con $T=10$ a 4,4~millones (167~MiB) con $T=120$, entre 470 y
+4\,300 veces más.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.8\textwidth]{figura_rq.png}
+\caption{$r_q=L_q/(N_q+N_{q-1})$ a lo largo de la traza del día 26, un panel por $T$. Negro: exacto. Bandas: mínimo y máximo
+de $\Lh_q/(N_q+N_{q-1})$ entre las 5 semillas, con $k=512$ (azul) y $k=32$ (naranjo).}
+\label{fig:rq}
+\end{figure}
+
+\textbf{Efecto del caché} ($T=60$, $k=512$, $\sigma=1$, una corrida a la vez en un i7-10750H bajo WSL2). $\phi_B$ es la
+fracción de paquetes que terminan en una llamada a \proc{Actualizar} (1 sin caché), y el throughput, cuántos paquetes por segundo
+procesa el programa, sin contar la lectura del disco. Sin caché basta un intervalo, como permite el enunciado.
+\begin{table}[h]
+\centering\small
+\caption{Fracción de llamadas $\phi_B$ y throughput por tamaño de caché. La traza llega a 113\,600 paquetes/s en promedio.}
+\label{tab:phi}
+\begin{tabular}{rrrrr}
+\toprule
+$B$ & memoria del caché & $\phi_B$ & paquetes/s & tiempo de proceso \\
+\midrule
+256 & 2 KiB & 0,267 & 341\,799 & 299 s \\
+4\,096 & 32 KiB & 0,212 & 431\,770 & 237 s \\
+65\,536 & 512 KiB & 0,185 & 491\,906 & 208 s \\
+sin caché & --- & 1 & 103\,348 & 67 s (1 intervalo, 6,9 M paquetes) \\
+\bottomrule
+\end{tabular}
+\end{table}
+El caché reduce las llamadas a \proc{Actualizar} a la cuarta parte con apenas 2~KiB, porque pocos destinos concentran el
+tráfico (el mayor recibe el 15,9~\% de los paquetes del día). Agrandarlo rinde poco: de $B=256$ a $65\,536$ ($256\times$ la
+memoria), $\phi_B$ sólo baja de 0,27 a 0,19, porque los destinos que reciben un solo paquete (14~\% del tráfico) cuestan una
+llamada cada uno con cualquier $B$. Sin caché el algoritmo procesa 103\,mil paquetes/s, \emph{más lento que la tasa de la
+traza}; con $B=4096$ es 4,2 veces más rápido, y 3,8 veces más rápido que la tasa de la traza. La ganancia es algo menor que $1/\phi_B=4{,}7$ porque leer y registrar cada paquete cuesta igual.
+
+\section{Comparación entre días (Actividad 2.2, $T=60$~s, $k=512$)}
+
+Aquí se compara el mismo minuto de dos días distintos. En resumen, el sketch estima bien el cambio (error menor al 1~\% en las
+trazas completas), pero el cambio medido es casi total por cómo MAWI anonimiza las IPs; el cambio real del día 30 es un barrido
+DNS.
+
+\begin{table}[h]
+\centering\small
+\caption{Comparación entre días. Por intervalo: 14 intervalos cerrados en ambas trazas. Trazas completas: suma de los sketches de
+todos los intervalos, incluido el último tras \proc{Vaciar}.}
+\label{tab:dias}
+\begin{tabular}{lcccccc}
+\toprule
+& \multicolumn{2}{c}{error por intervalo} & \multicolumn{4}{c}{trazas completas} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-7}
+Par (semillas) & medio & máx. & $L$ exacto & $\Lh$ & error & $|N_a-N_b|$ \\
+\midrule
+25 vs 26 ($\sigma=1$, $\sigma=1$) & 0,038 & 0,085 & 205\,680\,305 & 207\,242\,977 & 0,76~\% & 1\,502\,125 \\
+25 vs 26 ($\sigma=1$, $\sigma=2$) & 0,045 & 0,122 & 205\,680\,305 & 204\,341\,111 & 0,65~\% & 1\,502\,125 \\
+26 vs 30 ($\sigma=1$, $\sigma=1$) & 0,051 & 0,114 & 195\,036\,458 & 193\,644\,669 & 0,71~\% & 9\,031\,374 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Días 25 y 26.} Por intervalo el error relativo medio es 0,038 (máximo 0,085), dentro de lo esperado para $k=512$, y
+para las trazas completas $\Lh$ difiere 0,76~\% del exacto. Pero el resultado importante es otro: el $r$ entre días es 0,9999
+por intervalo y 0,9989 para las trazas completas, frente a 0,377 y 0,388 entre minutos consecutivos del mismo día. Es decir, $L$
+es prácticamente $N_{25}+N_{26}$: sólo 113\,047 paquetes (0,11~\%) van a IPs de destino presentes los dos días, y
+$|N_{25}-N_{26}|$ es apenas el 0,73~\% de $L$ (2,9~\% en promedio por intervalo). No es que el tráfico haya cambiado por
+completo: el FAQ de MAWI (pregunta 9) indica que las direcciones se anonimizan y que \emph{``the mapping is consistent only within
+a single trace for daily traces''}. La misma IP real recibe otra IP anonimizada cada día. Lo vemos en los datos: un destino que
+recibe ICMP de 61~B desde unos 4,3 millones de orígenes aparece como 203.178.139.235 el 25, 203.76.138.16 el 26 y 203.90.235.204
+el 30. Por eso, con estas trazas, la comparación entre días mide $N_a+N_b$ y no un cambio real; el sketch lo estima bien de todos
+modos.
+
+\textbf{Semillas distintas.} Entre el 25 ($\sigma=1$) y el 26 ($\sigma=2$) el resultado casi no cambia (error medio 0,045),
+pero por casualidad: con semillas distintas $y_a-y_b=C^{(1)}a-C^{(2)}b$, y como los pesos de una misma IP ya no son iguales, por
+1-estabilidad cada fila es $(\|a\|_1+\|b\|_1)X_j$. El sketch estima entonces $N_a+N_b$ siempre, que aquí coincide con $L$. Dentro
+del día 26, donde sí hay IPs comunes, el efecto es claro: el mismo intervalo con $\sigma=1$ y $\sigma=2$ ($L=0$) da
+$\Lh/(2N_q)=0{,}976$, e intervalos consecutivos dan $\Lh/L=2{,}54$ en vez de 1,01, con $\Lh/(N_q+N_{q-1})=0{,}984$.
+
+\textbf{Contraste 26 vs 30.} Entre días el cambio \emph{no} es mayor: $r=0{,}9983$ y $L$ es incluso menor (195 contra 206
+millones) porque el día 30 tiene menos paquetes; sólo $|N_a-N_b|$ crece (9,0 contra 1,5 millones). Las IPs que más aportan a $L$
+(Tabla~\ref{tab:top}) son todas de un solo día, de nuevo por la anonimización: grandes clientes que reciben tráfico TCP desde el
+puerto 443 (descargas HTTPS, ~1\,400~B por paquete) y el destino ICMP de 4,3 millones de orígenes. Las 20 primeras suman el 35~\%
+de $L$.
+
+\begin{table}[h]
+\centering\small
+\caption{IPs de destino que más aportan a $L$ entre los días 26 y 30 (referencia exacta, trazas completas).}
+\label{tab:top}
+\begin{tabular}{rlrrrl}
+\toprule
+& IP de destino & $x_{26}$ & $x_{30}$ & \% de $L$ & tráfico (día en que aparece) \\
+\midrule
+1 & 202.83.161.53 & 16\,230\,238 & 0 & 8,3 & TCP desde puerto 443 (78~\%), 4\,920 orígenes, 1\,376 B \\
+2 & 202.12.35.14 & 0 & 7\,263\,267 & 3,7 & TCP desde puerto 443 (67~\%), 2\,578 orígenes, 1\,428 B \\
+3 & 203.90.235.204 & 0 & 5\,590\,018 & 2,9 & ICMP, 4\,372\,188 orígenes, 61 B \\
+4 & 203.76.138.16 & 5\,237\,762 & 0 & 2,7 & ICMP, 4\,341\,867 orígenes, 61 B \\
+5 & 163.158.241.41 & 4\,747\,784 & 0 & 2,4 & TCP desde puerto 80, 36 orígenes, 1\,513 B \\
+6 & 202.83.161.175 & 3\,724\,096 & 0 & 1,9 & TCP desde puerto 443 (78~\%), 1\,305 orígenes, 1\,350 B \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Qué cambió el día 30.} Lo que distingue al día 30 no está en las IPs que más aportan, sino en millones de destinos que
+aportan 1 cada uno (Tabla~\ref{tab:perfil}, \texttt{analisis/perfil\_dias.py}). Una sola IP de origen envía 6\,582\,379
+paquetes UDP al puerto 53 de 72~B, cada uno a un destino distinto (7,1~\% de los paquetes del día; los otros días hay menos de
+1\,000 paquetes así): un barrido de servidores DNS. Eso explica los 6,8 millones de destinos extra, que el UDP pase del 9 al 17~\%
+(el puerto 53 es el 43~\% del UDP) y que el tráfico esté menos concentrado. También se ve en el sketch: el $r$ entre minutos
+consecutivos sube de 0,38 a 0,51, porque cada minuto aparecen destinos nuevos, y $\phi_B$ sube de 0,21 a 0,30, porque esos
+destinos nunca se repiten en el caché. Los tres días tienen además unos 14 millones de destinos que reciben un único paquete ICMP:
+es tráfico de fondo constante, no lo que cambió.
+
+\begin{table}[h]
+\centering\small
+\caption{Perfil de cada traza (completa) y medidas del sketch con $T=60$~s.}
+\label{tab:perfil}
+\begin{tabular}{lrrr}
+\toprule
+& día 25 & día 26 & día 30 \\
+\midrule
+Paquetes IPv4 / IPs de destino distintas & 103,7 M / 14,80 M & 102,2 M / 14,89 M & 93,2 M / \textbf{21,71 M} \\
+TCP / UDP / ICMP (\% de paquetes) & 69,8 / 8,7 / 19,6 & 69,2 / 9,0 / 19,7 & 57,7 / \textbf{17,1} / 22,8 \\
+Paquetes a destinos que reciben 1 solo paquete & 13,9~\% & 14,2~\% & \textbf{22,8~\%} \\
+UDP/53 a destinos de 1 paquete (fuente mayor) & 902 (13~\%) & 791 (14~\%) & \textbf{6\,582\,379 (100~\%)} \\
+Destino mayor / 10 mayores (\% de paquetes) & 22,4 / 43,1 & 15,9 / 39,4 & 7,8 / 29,0 \\
+$r$ medio entre minutos consecutivos (exacto) & 0,377 & 0,388 & \textbf{0,508} \\
+$\phi_B$ con $B=4096$ & 0,203 & 0,212 & \textbf{0,301} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Preguntas}
+
+\begin{enumerate}[leftmargin=*]
+\item \textbf{1-estabilidad y mediana.} Con la misma matriz, $y_a-y_b=C(a-b)$, y por 1-estabilidad cada fila es
+$\|a-b\|_1X_j$ con $X_j$ Cauchy estándar independientes. Entonces $|(y_a-y_b)_j|$ son $k$ muestras de $\|a-b\|_1|X|$, y como
+$\mathrm{mediana}(|X|)=1$ (medimos 0,998 sobre $10^6$ pesos) la mediana muestral converge a $\|a-b\|_1$. El promedio no sirve
+porque $E|X|=\infty$: el promedio de Cauchy es otra Cauchy de la misma escala, así que no converge al aumentar $k$, y unas pocas
+filas enormes (con $k=512$ se esperan ~3 filas mayores que $100\,L$) lo dominan.
+\item \textbf{Error observado.} Coincide con $\pi/(2\sqrt k)$ (Tabla~\ref{tab:error}): 0,060--0,073 contra 0,069 con $k=512$, y
+lo mismo con $k=32$ y $128$. No depende de $T$, aunque $L_q$ pasa de unos 0,87 millones ($T=10$) a 10,5 millones ($T=120$): el error
+relativo depende sólo de $k$. En la Tarea~1, CMS y CountSketch tenían un error \emph{aditivo}, del orden de $N/w$ y
+$\|f\|_2/\sqrt w$, así que el error relativo dependía de la clave: con $w=256$ el error relativo medio de CMS era 721~\% (hasta
+5\,000~\% para una IP de ~100 paquetes) y menor a 0,6~\% para la IP más frecuente. El sketch de Cauchy estima una sola cantidad
+global, la norma, con un error relativo fijo y con 4~KiB por sketch ($k=512$), frente a 35--560~KB de aquellos sketches.
+\item \textbf{Misma semilla.} La semilla define la matriz $C$. Sólo si ambos routers usan la misma $C$, el peso de una IP que
+aparece en los dos se cancela en $y_a-y_b=C(a-b)$. Con semillas distintas no hay cancelación y $\Lh\to N_a+N_b$ sin importar el
+tráfico: lo medimos en el día 26, donde dos sketches del mismo intervalo con $\sigma=1$ y $2$ dan $\Lh\approx 2N_q$ aunque
+$L=0$, y minutos consecutivos dan $\Lh/L=2{,}54$. Basta acordar los 64 bits de $\sigma$ y enviar $k$ doubles.
+\item \textbf{$\|a-b\|_1$ frente a $|N_a-N_b|$.} $|N_a-N_b|$ es sólo una cota inferior de $L$: ve el cambio de volumen, no a quién
+va el tráfico. Entre minutos consecutivos del día 26, $|N_q-N_{q-1}|$ es en promedio el 6~\% de $L_q$ ($T=60$). Entre los días
+25 y 26, $|N_{25}-N_{26}|=1{,}5$ millones frente a $L=205{,}7$ millones. Ejemplo que la segunda medida no detecta: el día 30
+reemplaza parte del tráfico por 6,6 millones de consultas DNS a destinos nuevos; si el volumen total se mantuviera, $|N_a-N_b|=0$,
+mientras que $L$ crece en 6,6 millones y el $r$ consecutivo sube de 0,38 a 0,51. Lo mismo con la anonimización: dos días casi del
+mismo tamaño con destinos totalmente distintos tienen $|N_a-N_b|\approx 0$ y $r\approx 1$.
+\end{enumerate}
+
+\section{Conclusiones}
+
+El sketch de Cauchy estimó $\|x_q-x_{q-1}\|_1$ con el error que predice la teoría, $\pi/(2\sqrt k)$ (6--7~\% con $k=512$),
+sin sesgo y sin depender de $T$ ni del volumen, usando 40~KiB fijos frente a 18--167~MiB de la tabla exacta. Un caché de mapeo
+directo, exacto por su invariante, redujo las llamadas a \proc{Actualizar} al 21~\% y llevó el throughput de 103\,mil a 432\,mil
+paquetes/s, lo que hace posible procesar en tiempo real. Entre días, el sketch estimó $L$ con error menor al 1~\%, pero la
+anonimización de MAWI, que cambia cada día, hace que las trazas casi no compartan IPs y que $r\approx1$; las semillas distintas
+llevan al mismo resultado por otra razón. El cambio real del día 30, un barrido DNS de 6,6 millones de consultas desde una sola
+IP, no aparece en las IPs que más aportan a $L$, pero sí en el $r$ entre minutos consecutivos (0,51 contra 0,38) y en $\phi_B$.
+
+\end{document}

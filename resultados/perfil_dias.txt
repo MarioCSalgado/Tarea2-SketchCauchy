@@ -1,0 +1,30 @@
+== día 20180125: 103704262 paquetes, 14804076 IPs de destino, 4590841 IPs de origen
+  protocolos: TCP 69.8%, UDP 8.7%, ICMP 19.6%; SYN sin ACK: 3.8%
+  dport TCP top: 443 (6.4%), 80 (5.7%), 59720 (5.2%), 60221 (2.4%), 23 (1.5%)
+  dport UDP top: 123 (10.6%), 7686 (3.1%), 61348 (2.4%), 52536 (1.7%), 65155 (1.7%)
+  destinos con 1 paquete: 14451388 (97.6% de los destinos, 13.94% de los paquetes)
+    sus paquetes: TCP 0.1%, UDP 0.1%, ICMP 99.8%; SYN sin ACK 0.0%
+    dport top: 0 (99.8%), 53 (0.0%), 6881 (0.0%), 6889 (0.0%), 123 (0.0%)
+    UDP/53 a destinos de 1 paquete: 902 paquetes (0.00% del día), 71 IPs de origen; la mayor envía 12.6%, largo medio 96 B
+  destino con más paquetes: 22.4% del día; 10 mayores: 43.1%
+
+== día 20180126: 102202137 paquetes, 14891478 IPs de destino, 4610906 IPs de origen
+  protocolos: TCP 69.2%, UDP 9.0%, ICMP 19.7%; SYN sin ACK: 3.9%
+  dport TCP top: 80 (8.4%), 443 (5.6%), 52070 (5.5%), 51731 (3.9%), 23 (1.5%)
+  dport UDP top: 123 (7.5%), 7401 (2.7%), 60523 (2.4%), 57179 (2.1%), 62390 (2.0%)
+  destinos con 1 paquete: 14537945 (97.6% de los destinos, 14.22% de los paquetes)
+    sus paquetes: TCP 0.1%, UDP 0.1%, ICMP 99.8%; SYN sin ACK 0.0%
+    dport top: 0 (99.8%), 53 (0.0%), 6881 (0.0%), 6889 (0.0%), 51413 (0.0%)
+    UDP/53 a destinos de 1 paquete: 791 paquetes (0.00% del día), 83 IPs de origen; la mayor envía 14.3%, largo medio 96 B
+  destino con más paquetes: 15.9% del día; 10 mayores: 39.4%
+
+== día 20180130: 93170763 paquetes, 21709011 IPs de destino, 5123569 IPs de origen
+  protocolos: TCP 57.7%, UDP 17.1%, ICMP 22.8%; SYN sin ACK: 4.4%
+  dport TCP top: 443 (9.4%), 80 (6.4%), 23 (2.1%), 60552 (2.0%), 51535 (1.7%)
+  dport UDP top: 53 (43.0%), 50437 (4.6%), 123 (4.6%), 21070 (1.9%), 60930 (1.6%)
+  destinos con 1 paquete: 21258263 (97.9% de los destinos, 22.82% de los paquetes)
+    sus paquetes: TCP 0.0%, UDP 31.0%, ICMP 68.9%; SYN sin ACK 0.0%
+    dport top: 0 (68.9%), 53 (31.0%), 6881 (0.0%), 123 (0.0%), 6889 (0.0%)
+    UDP/53 a destinos de 1 paquete: 6582379 paquetes (7.06% del día), 70 IPs de origen; la mayor envía 100.0%, largo medio 72 B
+  destino con más paquetes: 7.8% del día; 10 mayores: 29.0%
+

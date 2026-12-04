@@ -1,0 +1,26 @@
+== Misma semilla: día 20180125 (σ=1) vs día 20180126 (σ=1), T = 60 s, k = 512
+  por intervalo (14 cerrados en ambos): error relativo medio 0.038, máx 0.085
+  r_q exacto entre días: media 0.9999; L̂_q/(N_a+N_b): media 0.9746
+  |N_a − N_b| / L_q: media 0.0295
+  trazas completas: L = 205680305, L̂ = 207242977 (error 0.0076), r = 0.9989, |N_a − N_b| = 1502125
+  paquetes a IPs presentes en ambos días (Σ min): 113047 = 0.11% del día con menos paquetes
+  r entre minutos consecutivos (exacto, T = 60): día 25 0.3774, día 26 0.3883, día 30 0.5084
+
+== Semillas distintas: día 20180125 (σ=1) vs día 20180126 (σ=2), T = 60 s, k = 512
+  por intervalo (14 cerrados en ambos): error relativo medio 0.045, máx 0.122
+  r_q exacto entre días: media 0.9999; L̂_q/(N_a+N_b): media 0.9634
+  |N_a − N_b| / L_q: media 0.0295
+  trazas completas: L = 205680305, L̂ = 204341111 (error 0.0065), r = 0.9989, |N_a − N_b| = 1502125
+  paquetes a IPs presentes en ambos días (Σ min): 113047 = 0.11% del día con menos paquetes
+
+== Contraste: día 20180126 (σ=1) vs día 20180130 (σ=1), T = 60 s, k = 512
+  por intervalo (14 cerrados en ambos): error relativo medio 0.051, máx 0.114
+  r_q exacto entre días: media 0.9999; L̂_q/(N_a+N_b): media 1.0032
+  |N_a − N_b| / L_q: media 0.0548
+  trazas completas: L = 195036458, L̂ = 193644669 (error 0.0071), r = 0.9983, |N_a − N_b| = 9031374
+  paquetes a IPs presentes en ambos días (Σ min): 168221 = 0.18% del día con menos paquetes
+
+== Semillas distintas dentro del día 26 (T = 60 s, k = 512)
+  mismo intervalo, σ=1 vs σ=2 (L exacto = 0): L̂/(2N_q) media 0.976
+  consecutivos, misma σ: L̂/L media 1.010
+  consecutivos, σ distintas: L̂/L media 2.541; L̂/(N_q+N_(q-1)) media 0.984

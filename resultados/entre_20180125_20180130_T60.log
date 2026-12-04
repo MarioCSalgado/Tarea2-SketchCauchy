@@ -1,0 +1,1 @@
+a=datos/20180125.bin b=datos/20180130.bin T=60 comparaciones=14 D_a_s=900.053905 D_b_s=899.932373 N_a_total=103704262 N_b_total=93170763 L_total=196577123 N_a_cerrados=103698350 N_b_cerrados=86532276 L_cerrados=189951362 ips_a=14804076 ips_b=21709011

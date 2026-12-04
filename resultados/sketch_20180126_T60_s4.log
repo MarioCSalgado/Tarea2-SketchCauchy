@@ -1,0 +1,1 @@
+traza=datos/20180126.bin T=60 k=512 sigma=4 B=4096 paquetes=102202137 D_s=899.927250 Q=15 comparaciones=13 llamadas=21634066 phi_B=0.211679 seg_proceso=313.002 throughput_pps=326522 memoria_bytes=40960 desordenados=0 cortado=0

@@ -1,0 +1,15 @@
+datos/*.pcap*
+datos/*.bin
+datos/pcap2bin
+resultados/*.bin
+build/
+__pycache__/
+*.o
+informe/*.aux
+informe/*.log
+informe/*.fls
+informe/*.fdb_latexmk
+informe/*.out
+PLAN.md
+CONTINUAR.md
+presentacion/*.html
