@@ -276,7 +276,7 @@ $\phi_B$ con $B=4096$ & 0,203 & 0,212 & \textbf{0,301} \\
 \item \textbf{1-estabilidad y mediana.} Con la misma matriz, $y_a-y_b=C(a-b)$, y por 1-estabilidad cada fila es
 $\|a-b\|_1X_j$ con $X_j$ Cauchy estándar independientes. Entonces $|(y_a-y_b)_j|$ son $k$ muestras de $\|a-b\|_1|X|$, y como
 $\mathrm{mediana}(|X|)=1$ (medimos 0,998 sobre $10^6$ pesos) la mediana muestral converge a $\|a-b\|_1$. El promedio no sirve
-porque $E|X|=\infty$: el promedio de Cauchy es otra Cauchy de la misma escala, así que no converge al aumentar $k$, y unas pocas
+porque $E|X|=\infty$: el promedio de los $|X_j|$ no converge al aumentar $k$ (crece como $(2/\pi)\ln k$), y unas pocas
 filas enormes (con $k=512$ se esperan ~3 filas mayores que $100\,L$) lo dominan.
 \item \textbf{Error observado.} Coincide con $\pi/(2\sqrt k)$ (Tabla~\ref{tab:error}): 0,060--0,073 contra 0,069 con $k=512$, y
 lo mismo con $k=32$ y $128$. No depende de $T$, aunque $L_q$ pasa de unos 0,87 millones ($T=10$) a 10,5 millones ($T=120$): el error
@@ -292,7 +292,7 @@ $L=0$, y minutos consecutivos dan $\Lh/L=2{,}54$. Basta acordar los 64 bits de $
 va el tráfico. Entre minutos consecutivos del día 26, $|N_q-N_{q-1}|$ es en promedio el 6~\% de $L_q$ ($T=60$). Entre los días
 25 y 26, $|N_{25}-N_{26}|=1{,}5$ millones frente a $L=205{,}7$ millones. Ejemplo que la segunda medida no detecta: el día 30
 reemplaza parte del tráfico por 6,6 millones de consultas DNS a destinos nuevos; si el volumen total se mantuviera, $|N_a-N_b|=0$,
-mientras que $L$ crece en 6,6 millones y el $r$ consecutivo sube de 0,38 a 0,51. Lo mismo con la anonimización: dos días casi del
+mientras que $L$ crece al menos 6,6 millones y el $r$ consecutivo sube de 0,38 a 0,51. Lo mismo con la anonimización: dos días casi del
 mismo tamaño con destinos totalmente distintos tienen $|N_a-N_b|\approx 0$ y $r\approx 1$.
 \end{enumerate}
 
