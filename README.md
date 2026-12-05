@@ -1,7 +1,7 @@
 # Tarea 2 2026 — Sketch de Cauchy para estimar cuánto cambia el tráfico de una red
 
 Tópicos en Grandes Volúmenes de Datos, Universidad de Concepción.
-Franco Ponce Chacana y Mario Salgado Orellana. Informe: [`informe/informe.pdf`](informe/informe.pdf).
+Franco Ponce Chacana y Mario Salgado. Informe: [`informe/informe.pdf`](informe/informe.pdf).
 
 ## Estructura
 
