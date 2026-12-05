@@ -1,7 +1,15 @@
 # Tarea 2 2026 — Sketch de Cauchy para estimar cuánto cambia el tráfico de una red
 
 Tópicos en Grandes Volúmenes de Datos, Universidad de Concepción.
-Franco Ponce Chacana y Mario Salgado. Informe: [`informe/informe.pdf`](informe/informe.pdf).
+Franco Ponce Chacana y Mario Salgado Orellana. Informe: [`informe/informe.pdf`](informe/informe.pdf).
+
+Usamos un **sketch de Cauchy** para estimar cuánto cambia el tráfico entre intervalos consecutivos (la norma L1 de la diferencia, ‖x_q − x_{q−1}‖₁) sobre trazas reales de la red MAWI, y lo comparamos con una referencia exacta.
+
+## Resultados principales
+
+- Con k = 512, el error fue el que predice la teoría, π/(2√k) (6 a 7 %), sin sesgo y sin depender del largo del intervalo ni del volumen, usando 40 KiB fijos frente a 18 a 167 MiB de la tabla exacta.
+- Un caché de mapeo directo redujo las actualizaciones del sketch al 21 % y subió el throughput de 103 mil a 432 mil paquetes por segundo, suficiente para procesar en tiempo real.
+- Entre días distintos, el sketch estimó el cambio total con un error menor al 1 %.
 
 ## Estructura
 
